@@ -69,7 +69,7 @@ Paired bootstrap. McNemar. Kenapa tidak conformal (data berurutan waktu & berkel
 
 ## V. Hasil (±2,5 halaman)
 ### A. Validasi
-Tabel `hasil/hasil_validasi.csv` [ANGKA]. Reliability diagram `hasil/reliabilitas_validasi.png`.
+Tabel `hasil/hasil_validasi.csv` [ANGKA]. Reliability diagram `hasil/gambar/fig07b_reliabilitas_kalibrasi_validasi.png`.
 ### B. Track A: penanganan kelas langka
 Tabel `hasil/track_a_penanganan_kelas.csv` [ANGKA]. Pesan: class weight dan SMOTE menaikkan Brier
 (LR 0,077 → 0,148/0,150; LGBM 0,072 → 0,117/0,099) tanpa menaikkan PR-AUC; atur threshold dari OOF
@@ -77,7 +77,7 @@ memberi recall setara tanpa merusak probabilitas.
 ### C. Importance per kelompok fitur
 `hasil/importance_kelompok_fitur.csv` [ANGKA]: B (24 jam) dominan, C ≈ 0. Jelaskan kenapa dibaca per kelompok.
 ### D. Test (dibuka sekali)
-Tabel `hasil/hasil_test.csv` + `hasil/uji_statistik_test.csv` [ANGKA]. Reliability diagram test.
+Tabel `hasil/hasil_test.csv` + `hasil/uji_statistik_test.csv` [ANGKA]. Reliability diagram test (`hasil/gambar/fig07_reliabilitas_test.png`), kurva PR (`fig06`), confusion matrix (`fig08`), validasi vs test (`fig05`), perbandingan metrik + interval (`fig04`).
 ### E. Uji tahan satu wilayah
 `hasil/uji_tahan_wilayah.csv` [ANGKA].
 ### F. Sensitivitas label

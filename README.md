@@ -35,6 +35,8 @@ bash run_all.sh --cepat    # uji asap ±2 menit (Optuna 5 percobaan, bootstrap 1
 | 2 | `build_dataset.py` | Bersihkan katalog, EDA, pilih gempa utama, hitung fitur & label → `data/processed/dataset_gempa_utama.csv` |
 | 3 | `train_eval.py` | Eksperimen E0–E9, semua run dicatat di `runs/log_eksperimen.csv`, tabel & grafik di `hasil/` |
 
+| 4 | `visualisasi.py` | Semua grafik dari file di `hasil/` → `hasil/gambar/` (tidak melatih apa pun) |
+
 Seed tetap (`config.SEED = 42`) dipakai di split CV, Optuna, model, SMOTE, dan bootstrap.
 Snapshot data mentah yang dipakai di laporan ikut disimpan di `data/raw/` beserta SHA-256 di
 `data/raw/manifest.json`, karena USGS bisa merevisi katalog kapan saja.
@@ -48,9 +50,10 @@ evaluasi.py        metrik, bootstrap per rangkaian, paired bootstrap, McNemar
 download.py        langkah 1
 build_dataset.py   langkah 2
 train_eval.py      langkah 3
+visualisasi.py     langkah 4 (grafik)
 run_all.sh         satu perintah
 data/raw/          snapshot CSV USGS + manifest.json
-hasil/             tabel & grafik untuk laporan (dibuat ulang setiap run)
+hasil/             tabel untuk laporan; hasil/gambar/ = grafik (dibuat ulang setiap run)
 runs/              log_eksperimen.csv (semua run, termasuk gagal & sengaja salah) + percobaan Optuna
 docs/              proposal, kerangka laporan IEEE, cek kebocoran, model card, datasheet,
                    pernyataan kontribusi & AI, kerangka presentasi, persiapan viva
@@ -127,13 +130,48 @@ Angka ini berasal dari satu run. Dua uji asap berturut-turut memberi 51 dari 51 
 jadi pipeline deterministik di mesin yang sama (versi library berbeda bisa memberi selisih kecil).
 Kalau data diunduh ulang, angkanya bisa sedikit berubah karena revisi USGS.
 
+## Metrik evaluasi yang dipakai
+
+| Metrik | Mengukur | Kenapa dipakai |
+|---|---|---|
+| **PR-AUC** (average precision) | seberapa baik model mengurutkan gempa berisiko di atas yang tidak | Metrik utama Track A; tidak tertipu kelas mayoritas seperti akurasi/ROC-AUC |
+| **Recall@10%** | dari 10% gempa dengan skor tertinggi, berapa persen positif tertangkap | Skenario "petugas hanya bisa memantau sedikit gempa" |
+| **Brier score** | rata-rata (peluang − kenyataan)² | Fokus kalibrasi: apakah angka peluangnya jujur |
+| **Log loss** | menghukum keras peluang yakin yang salah | Proper scoring rule; dipakai untuk tuning & memilih model |
+| **ECE** + reliability diagram | selisih peluang prediksi vs frekuensi nyata | Visual kalibrasi |
+| Presisi, recall, F1 + **confusion matrix** | kualitas keputusan "alarm / tidak" di satu threshold | Threshold dipilih dari OOF, bukan dari test |
+
+Semua skor punya interval 95% (bootstrap per rangkaian). Perbandingan dua model memakai paired
+bootstrap (selisih metrik) dan McNemar (keputusan biner). Akurasi tidak dipakai karena tebak "tidak ada"
+untuk semua gempa sudah 87,5% benar.
+
+## Grafik (`hasil/gambar/`)
+
+| File | Isi |
+|---|---|
+| `fig01_label_per_tahun.png` | Jumlah gempa utama & positif per tahun, dengan batas latih/validasi/test |
+| `fig02_peta_gempa_utama.png` | Peta gempa utama (merah = ada susulan besar) dan 6 wilayah uji tahan |
+| `fig03_perbandingan_metrik_validasi.png` | 4 metrik × 7 model dengan interval 95%, validasi |
+| `fig04_perbandingan_metrik_test.png` | 4 metrik × 5 model dengan interval 95%, test |
+| `fig05_validasi_vs_test.png` | Skor turun dari validasi ke test (grafik kunci pembahasan) |
+| `fig06_kurva_pr_test.png`, `fig06b_…validasi.png` | Kurva presisi-recall |
+| `fig07_reliabilitas_test.png`, `fig07b_…validasi.png` | Reliability diagram + sebaran peluang; efek Platt vs isotonik |
+| `fig08_confusion_matrix_test.png` | Confusion matrix model akhir vs RJ vs LR-magnitudo |
+| `fig09_track_a_penanganan_kelas.png` | Tanpa vs class_weight vs SMOTE |
+| `fig10_demo_kebocoran.png` | Skor palsu dari split acak & fitur masa depan |
+| `fig11_uji_tahan_wilayah.png` | Per wilayah: model akhir vs RJ |
+| `fig12_importance_kelompok.png` | Importance per kelompok fitur |
+
+Angka di balik grafik 03–04 (dengan batas interval) ada di `hasil/perbandingan_metrik_*.csv`.
+
 ## Membaca log eksperimen
 
 `runs/log_eksperimen.csv`: satu baris = satu run. Kolom penting: `run_id` (sesi-nomor), `eksperimen`
 (E0–E9), `model`, `varian`, `eval_pada` (validasi / TEST / wilayah_x / oof_…), `status` (ok/gagal),
 metrik, `*_ci95`, `params`, `catatan`. Log **tidak pernah ditimpa**, setiap run menambah baris.
-Log saat ini berisi 3 sesi: dua uji asap (`-cepat`; sesi pertama memuat 6 run **gagal** karena bug kunci
-`threshold` di E2 yang lalu diperbaiki) dan satu run lengkap. Percobaan Optuna per model ada di
+Log saat ini berisi 4 sesi: dua uji asap (`-cepat`; sesi pertama memuat 6 run **gagal** karena bug kunci
+`threshold` di E2 yang lalu diperbaiki) dan dua run lengkap (yang kedua hanya menambah penyimpanan prediksi
+untuk grafik; metriknya identik). Percobaan Optuna per model ada di
 `runs/optuna_<model>_<label>.csv`.
 
 ## Keterbatasan utama (detail di `docs/laporan_kerangka.md`)

@@ -39,8 +39,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
 import config
-from evaluasi import (EPS, bootstrap_ci, kurva_reliabilitas, mcnemar, paired_bootstrap,
-                      semua_metrik)
+from evaluasi import EPS, bootstrap_ci, mcnemar, paired_bootstrap, semua_metrik
 from seismologi import prob_reasenberg_jones
 
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -332,29 +331,6 @@ def keputusan(y, p, thr):
                 f1=round(f1_score(y, pred, zero_division=0), 3), n_alarm=int(pred.sum()))
 
 
-def gambar_reliabilitas(kurva, judul, path):
-    try:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-    except ImportError:
-        return
-    fig, ax = plt.subplots(figsize=(4.6, 4.4))
-    ax.plot([0, 1], [0, 1], ls="--", c="gray", lw=1)
-    for nama, k in kurva.items():
-        ax.plot(k[:, 0], k[:, 1], marker="o", label=nama)
-    ax.set_xlabel("probabilitas prediksi (rata-rata per bin)")
-    ax.set_ylabel("frekuensi nyata")
-    ax.set_title(judul, fontsize=10)
-    lim = max(0.05, max(k[:, :2].max() for k in kurva.values()) * 1.05)
-    ax.set_xlim(0, lim)
-    ax.set_ylim(0, lim)
-    ax.legend(fontsize=7)
-    fig.tight_layout()
-    fig.savefig(path, dpi=130)
-    plt.close(fig)
-
-
 # ============================================================ utama
 def main():
     ap = argparse.ArgumentParser()
@@ -497,6 +473,11 @@ def main():
           f"(log loss validasi {terpilih['log_loss']:.4f})")
     pd.DataFrame([{k: v for k, v in h.items() if k != "p"} for h in hasil_val]).round(4).to_csv(
         H / "hasil_validasi.csv", index=False)
+    # simpan prediksi validasi untuk grafik (pelaporan saja)
+    pv = pd.DataFrame({"id_gempa": val.id_gempa, "id_rangkaian": gv, "y": yv})
+    for h in hasil_val:
+        pv[f"{h['model']}|{h['varian']}"] = h["p"]
+    pv.to_csv(H / "prediksi_validasi.csv", index=False)
 
     # ------------------------------------------------------------ E5 importance per kelompok fitur
     print("\n[E5] importance per kelompok fitur (permutasi kelompok, validasi)")
@@ -631,6 +612,8 @@ def main():
         baris_t.append({c: row.get(c) for c in ("model", "n", "n_pos", "pr_auc", "pr_auc_ci95", "brier",
                                                  "brier_ci95", "log_loss", "log_loss_ci95", "recall_at_k",
                                                  "ece")} | k)
+    pd.DataFrame({"id_gempa": tes.id_gempa, "id_rangkaian": gt, "y": yt, **pred_t}).to_csv(
+        H / "prediksi_test.csv", index=False)   # untuk grafik (pelaporan saja)
     ht = pd.DataFrame(baris_t)
     ht.to_csv(H / "hasil_test.csv", index=False)
     print(ht.to_string(index=False))
@@ -652,11 +635,7 @@ def main():
     uj.to_csv(H / "uji_statistik_test.csv", index=False)
     print(uj.to_string(index=False))
 
-    gambar_reliabilitas({nm: kurva_reliabilitas(yt, p) for nm, p in pred_t.items() if nm != "proporsi"},
-                        "Reliability diagram - TEST 2018-2026", H / "reliabilitas_test.png")
-    gambar_reliabilitas({f"{h['model']} {h['varian']}": kurva_reliabilitas(yv, h["p"])
-                         for h in hasil_val if h["eksperimen"] == "E1_kalibrasi" and h["model"] == nama_akhir},
-                        f"Kalibrasi {nama_akhir} - VALIDASI", H / "reliabilitas_validasi.png")
+    # semua grafik dibuat oleh visualisasi.py dari file di hasil/
 
     ringkas = dict(sesi=sesi, label=lab, model_terpilih=utama_nm, best_params=best,
                    durasi_menit=round((time.time() - t_mulai) / 60, 1), n_run_dicatat=log.n)

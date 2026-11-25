@@ -1,5 +1,5 @@
 {
-  "sesi": "20261125-050802",
+  "sesi": "20261125-052800",
   "label": "y_m5",
   "model_terpilih": "rf+isotonik",
   "best_params": {
@@ -21,6 +21,6 @@
       "reg_lambda": 0.03423016430521757
     }
   },
-  "durasi_menit": 6.4,
+  "durasi_menit": 6.6,
   "n_run_dicatat": 57
 }
