@@ -1,0 +1,6 @@
+label,model,pr_auc,brier,log_loss,recall_at_k,ece
+y_bath,proporsi,0.1176,0.1049,0.3685,0.1667,0.0708
+y_bath,rj_generik,0.1176,0.1055,0.3727,0.1667,0.0725
+y_bath,rj_kalibrasi,0.1176,0.1049,0.3685,0.1667,0.0708
+y_bath,lr,0.3214,0.0947,0.3188,0.4167,0.067
+y_bath,lgbm,0.3967,0.0914,0.3069,0.375,0.0428

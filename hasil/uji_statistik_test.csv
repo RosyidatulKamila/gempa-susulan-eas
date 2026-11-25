@@ -1,0 +1,13 @@
+uji,A,B,metrik,selisih,ci_bawah,ci_atas,p_value
+paired_bootstrap_per_rangkaian,rf+isotonik,rj_generik,pr_auc,0.0704,-0.0406,0.1758,0.24
+paired_bootstrap_per_rangkaian,rf+isotonik,rj_generik,brier,-0.0025,-0.0192,0.0141,0.786
+paired_bootstrap_per_rangkaian,rf+isotonik,rj_generik,log_loss,-0.025,-0.0746,0.025,0.344
+mcnemar_eksak,rf+isotonik,rj_generik,akurasi_keputusan,-9.0,,,0.1628
+paired_bootstrap_per_rangkaian,rf+isotonik,rj_kalibrasi,pr_auc,0.0704,-0.0406,0.1758,0.24
+paired_bootstrap_per_rangkaian,rf+isotonik,rj_kalibrasi,brier,-0.0001,-0.0152,0.0161,0.938
+paired_bootstrap_per_rangkaian,rf+isotonik,rj_kalibrasi,log_loss,-0.0134,-0.0538,0.032,0.54
+mcnemar_eksak,rf+isotonik,rj_kalibrasi,akurasi_keputusan,-9.0,,,0.1628
+paired_bootstrap_per_rangkaian,rf+isotonik,lr_mag,pr_auc,0.0704,-0.0406,0.1758,0.24
+paired_bootstrap_per_rangkaian,rf+isotonik,lr_mag,brier,0.0003,-0.0147,0.0164,0.968
+paired_bootstrap_per_rangkaian,rf+isotonik,lr_mag,log_loss,-0.013,-0.0539,0.0322,0.55
+mcnemar_eksak,rf+isotonik,lr_mag,akurasi_keputusan,-9.0,,,0.1628

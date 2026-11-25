@@ -1,0 +1,14 @@
+{
+  "usgs_1973_1999.csv": {
+    "sha256": "22dd13781b9c90bf48a7199c6078f0c686237abdff54f3ae6a07d0f8f277e327",
+    "bytes": 2381850
+  },
+  "usgs_2000_2011.csv": {
+    "sha256": "b3deb99626f04bb8ffb42fe18665bacddfa793f1ba934f2dd8c132d4be00e81c",
+    "bytes": 2249698
+  },
+  "usgs_2012_2026.csv": {
+    "sha256": "891e4ac0f22f761f48380b3479f379a9fc9fcb4ed9fa3944fd836efa4a7e125f",
+    "bytes": 2519401
+  }
+}

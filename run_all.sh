@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Satu perintah untuk seluruh alur: bash run_all.sh
+# Tambahkan --cepat untuk uji asap (±2 menit): bash run_all.sh --cepat
+set -euo pipefail
+cd "$(dirname "$0")"
+python download.py          # lewati otomatis kalau data/raw sudah berisi CSV
+python build_dataset.py
+python train_eval.py "$@"

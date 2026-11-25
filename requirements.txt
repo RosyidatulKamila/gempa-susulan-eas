@@ -1,0 +1,10 @@
+# Versi yang dipakai saat pipeline diuji (Python 3.13). Versi lebih lama yang wajar
+# (pandas>=2.0, scikit-learn>=1.4) seharusnya juga jalan, tapi angka bisa beda tipis.
+pandas==3.1.1
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1
+lightgbm==4.7.0
+optuna==5.1.0
+imbalanced-learn==0.14.2
+matplotlib==3.11.2

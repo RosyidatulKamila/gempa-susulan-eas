@@ -1,0 +1,16 @@
+dimensi,nilai,n,n_pos,rata_prediksi,frekuensi_nyata,brier
+wilayah,Jawa-Bali,77,7,0.084,0.0909,0.0442
+wilayah,Mindanao-Talaud,104,16,0.1182,0.1538,0.1017
+wilayah,NusaTenggara-Banda,222,21,0.0898,0.0946,0.0562
+wilayah,Papua-PNG,134,20,0.1702,0.1493,0.1076
+wilayah,Sulawesi-Maluku,281,38,0.132,0.1352,0.0861
+wilayah,Sumatra-Andaman,152,17,0.1246,0.1118,0.0707
+kelas_kedalaman,dangkal,666,109,0.1569,0.1637,0.0992
+kelas_kedalaman,menengah,228,8,0.0424,0.0351,0.0326
+kelas_kedalaman,dalam,76,2,0.0446,0.0263,0.0305
+kelas_mag,5.5-5.9,620,41,0.0628,0.0661,0.056
+kelas_mag,6.0-6.4,222,24,0.122,0.1081,0.09
+kelas_mag,6.5-6.9,75,22,0.2632,0.2933,0.1714
+kelas_mag,>=7,53,32,0.599,0.6038,0.156
+mirip_swarm,tidak,945,107,0.1094,0.1132,0.073
+mirip_swarm,ya,25,12,0.5672,0.48,0.2749

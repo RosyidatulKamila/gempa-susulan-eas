@@ -1,0 +1,26 @@
+{
+  "sesi": "20261125-050802",
+  "label": "y_m5",
+  "model_terpilih": "rf+isotonik",
+  "best_params": {
+    "lr": {
+      "C": 0.024577274607965247
+    },
+    "rf": {
+      "max_depth": 10,
+      "min_samples_leaf": 17,
+      "max_features": 0.40875991793433086
+    },
+    "lgbm": {
+      "n_estimators": 81,
+      "learning_rate": 0.0314153770587577,
+      "num_leaves": 12,
+      "min_child_samples": 43,
+      "subsample": 0.955935848499662,
+      "colsample_bytree": 0.5421676440013689,
+      "reg_lambda": 0.03423016430521757
+    }
+  },
+  "durasi_menit": 6.4,
+  "n_run_dicatat": 57
+}

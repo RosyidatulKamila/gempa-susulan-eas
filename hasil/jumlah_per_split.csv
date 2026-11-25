@@ -1,0 +1,4 @@
+split,n_gempa_utama,n_rangkaian,tahun_min,tahun_max
+latih,766,655,1990,2010
+test,274,240,2018,2026
+validasi,204,187,2011,2017

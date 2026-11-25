@@ -1,0 +1,15 @@
+wilayah,model,n,n_pos,pr_auc,brier,log_loss,recall_at_k,ece
+Jawa-Bali,model_akhir,77,7,0.7325,0.0457,0.156,0.7143,0.0384
+Jawa-Bali,rj_kalibrasi,77,7,0.4242,0.0713,0.2631,0.4286,0.0695
+Mindanao-Talaud,model_akhir,104,16,0.5649,0.0945,0.3169,0.375,0.0824
+Mindanao-Talaud,rj_kalibrasi,104,16,0.3043,0.1237,0.4142,0.25,0.0778
+NusaTenggara-Banda,model_akhir,222,21,0.5938,0.0568,0.2016,0.619,0.04
+NusaTenggara-Banda,rj_kalibrasi,222,21,0.3096,0.0777,0.2789,0.4286,0.0558
+Papua-PNG,model_akhir,134,20,0.4797,0.1108,0.5215,0.35,0.0797
+Papua-PNG,rj_kalibrasi,134,20,0.4563,0.1044,0.3546,0.35,0.0499
+Sulawesi-Maluku,model_akhir,281,38,0.5214,0.0845,0.3321,0.5263,0.0344
+Sulawesi-Maluku,rj_kalibrasi,281,38,0.5496,0.091,0.3164,0.5,0.0496
+Sumatra-Andaman,model_akhir,152,17,0.4996,0.0696,0.3245,0.5294,0.059
+Sumatra-Andaman,rj_kalibrasi,152,17,0.568,0.0705,0.2662,0.5294,0.0565
+GABUNGAN,model_akhir,970,119,0.5316,0.0775,0.3116,0.5294,0.0182
+GABUNGAN,rj_kalibrasi,970,119,0.4291,0.0885,0.3115,0.4118,0.0183
