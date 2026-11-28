@@ -76,6 +76,14 @@ TAHUN_AKHIR_VALIDASI = 2017   # validasi: 2011-2017, test: 2018-2026
 # Parameter generik (Page et al., 2016) untuk zona subduksi; c dalam hari.
 RJ_GENERIK = dict(a=-2.47, b=1.0, c=0.018, p=0.88)
 
+# ---------------------------------------------------------------- kalibrasi
+# [v2] Peluang hasil model dibatasi ke [1%, 99%]. Alasan: kalibrasi isotonik berbentuk tangga
+# dan di data latih+validasi (out-of-fold, lihat hasil/kasus_positif_terlewat.csv versi 1)
+# memberi peluang ~0 untuk gempa yang ternyata POSITIF. Peluang tepat 0% tidak pernah masuk
+# akal untuk prakiraan gempa, dan log loss menghukumnya tak terhingga. 1% dipilih karena
+# frekuensi positif terendah di subkelompok mana pun (gempa dalam) sekitar 2-3%.
+BATAS_PELUANG = 0.01
+
 # ---------------------------------------------------------------- evaluasi
 N_BOOTSTRAP = 1000
 N_FOLD = 5

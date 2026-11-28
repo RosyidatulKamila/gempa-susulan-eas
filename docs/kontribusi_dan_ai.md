@@ -32,7 +32,8 @@ Persentase kontribusi keseluruhan: Anggota 1 [MENUNGGU]% · Anggota 2 [MENUNGGU]
 2. Menulis kode awal seluruh pipeline (`config.py`, `seismologi.py`, `evaluasi.py`, `download.py`,
    `build_dataset.py`, `train_eval.py`) dan notebook Colab.
 3. Menjalankan pipeline pada snapshot data dan merangkum hasilnya.
-4. Menulis draf dokumen: README, proposal, kerangka laporan, cek kebocoran, model card, datasheet,
+4. Audit ulang kode (versi 2): menemukan dan memperbaiki 16 masalah, menambah uji otomatis (`docs/audit_v2.md`).
+5. Menulis draf dokumen: README, proposal, kerangka laporan, cek kebocoran, model card, datasheet,
    kerangka presentasi, dan dokumen ini.
 
 **Apa yang kami periksa / ubah sendiri:** [MENUNGGU: tulis konkret, misalnya "kami cek ulang rumus GK

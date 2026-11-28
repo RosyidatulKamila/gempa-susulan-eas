@@ -42,7 +42,7 @@ def muat_katalog():
     df = df.drop_duplicates("id")
     df["time"] = pd.to_datetime(df["time"], format="ISO8601", utc=True)
     df = df[df["type"] == "earthquake"]
-    df = df.dropna(subset=["time", "latitude", "longitude", "mag"])
+    df = df.dropna(subset=["time", "latitude", "longitude", "depth", "mag"])
     # Beberapa kejadian lokasinya direvisi USGS sampai keluar kotak (mis. lintang 35).
     df = df[df.latitude.between(config.MIN_LAT, config.MAX_LAT)
             & df.longitude.between(config.MIN_LON, config.MAX_LON)]
@@ -188,7 +188,7 @@ def wilayah(lat, lon):
 
 
 # ============================================================ 5. fitur & label
-def hitung_fitur_label(df, utama):
+def hitung_fitur_label(df, utama, buang_tersensor=True):
     tk = ke_hari(df.waktu)
     lat_k, lon_k, mag_k = df.lintang.values, df.bujur.values, df.mag.values
     id_k = df.id.values
@@ -196,7 +196,7 @@ def hitung_fitur_label(df, utama):
     baris = []
     for _, g in utama.iterrows():
         t0 = ke_hari(g.waktu)
-        if t0 + config.JENDELA_LABEL_AKHIR_HARI > akhir_katalog:
+        if buang_tersensor and t0 + config.JENDELA_LABEL_AKHIR_HARI > akhir_katalog:
             continue  # jendela label belum lengkap (tersensor), tidak bisa dipakai
         r = float(radius_zona_susulan_km(g.mag))
 
@@ -262,6 +262,20 @@ def hitung_fitur_label(df, utama):
     return pd.DataFrame(baris)
 
 
+def validasi_dataset(data):
+    """[v2] Pemeriksaan wajib sebelum dataset disimpan. Gagal = berhenti, bukan diam-diam lanjut."""
+    kolom_wajib_lengkap = [c for c in data.columns if c not in ("info_mag_maks_label",)]
+    kosong = data[kolom_wajib_lengkap].isna().sum()
+    assert kosong.sum() == 0, f"Ada nilai kosong: {kosong[kosong > 0].to_dict()}"
+    assert data.id_gempa.is_unique, "id gempa utama ganda"
+    assert (data.mag_utama >= config.MAG_UTAMA_MIN).all()
+    assert (data.tahun >= config.TAHUN_MULAI).all()
+    assert config.JENDELA_FITUR_HARI <= config.JENDELA_LABEL_AWAL_HARI, "jendela fitur & label beririsan"
+    # tiap rangkaian hanya boleh ada di satu split? Tidak wajib (split per waktu), tapi dilaporkan.
+    lintas = data.groupby("id_rangkaian").split.nunique()
+    print(f"Validasi dataset OK. Rangkaian yang melintasi batas split: {(lintas > 1).sum()}")
+
+
 def split_waktu(tahun):
     return np.where(tahun <= config.TAHUN_AKHIR_LATIH, "latih",
                     np.where(tahun <= config.TAHUN_AKHIR_VALIDASI, "validasi", "test"))
@@ -282,6 +296,7 @@ def main():
 
     data = hitung_fitur_label(df, utama)
     data["split"] = split_waktu(data.tahun)
+    validasi_dataset(data)
     data.to_csv(config.DATASET_FILE, index=False)
 
     # ---- ringkasan proporsi label: dasar pemilihan label utama (Track A = kasus langka)

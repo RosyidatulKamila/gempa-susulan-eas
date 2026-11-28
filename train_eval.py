@@ -39,7 +39,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
 import config
-from evaluasi import EPS, bootstrap_ci, mcnemar, paired_bootstrap, semua_metrik
+from evaluasi import EPS, bootstrap_ci, holm, mcnemar, paired_bootstrap, semua_metrik
 from seismologi import prob_reasenberg_jones
 
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -59,6 +59,10 @@ SEMUA_FITUR = [f for v in FITUR_KELOMPOK.values() for f in v]
 KOLOM_LOG = ["kedalaman", "jumlah_susulan_6j", "jumlah_susulan_24j", "sebaran_susulan_km",
              "jml_gempa_30hari", "jml_gempa_1thn", "jml_gempa_10thn", "hari_sejak_M5_terakhir"]
 FITUR_BOCOR = "bocor_jumlah_susulan_8hari"   # hanya untuk demo E4
+OUTPUT_TRAIN_EVAL = ["hasil_validasi.csv", "prediksi_validasi.csv", "track_a_penanganan_kelas.csv",
+                     "demo_kebocoran.csv", "importance_kelompok_fitur.csv", "uji_tahan_wilayah.csv",
+                     "sensitivitas_label.csv", "analisis_galat.csv", "kasus_positif_terlewat.csv",
+                     "prediksi_test.csv", "hasil_test.csv", "uji_statistik_test.csv", "ringkasan_run.json"]
 
 
 def mag_target(label, mag_utama):
@@ -81,10 +85,12 @@ class Log:
         self.path = config.RUNS_DIR / "log_eksperimen.csv"
         self.sesi = sesi
         self.n = 0
+        self.n_gagal = 0
 
     def catat(self, eksperimen, model, varian, label, eval_pada, y=None, p=None, groups=None,
               params=None, catatan="", status="ok", durasi=0.0, n_boot=0, extra=None):
         self.n += 1
+        self.n_gagal += status == "gagal"
         row = dict(run_id=f"{self.sesi}-{self.n:03d}", waktu=datetime.now().isoformat(timespec="seconds"),
                    eksperimen=eksperimen, model=model, varian=varian, label=label, eval_pada=eval_pada,
                    seed=config.SEED, status=status, durasi_detik=round(durasi, 2))
@@ -268,7 +274,8 @@ class Terkalibrasi:
             p = self.kal.predict_proba(logit(p).reshape(-1, 1))[:, 1]
         elif self.metode == "isotonik":
             p = self.kal.predict(p)
-        return np.clip(p, EPS, 1 - EPS)
+        # [v2] batas [1%, 99%]: lihat config.BATAS_PELUANG (isotonik bisa memberi tepat 0 atau 1)
+        return np.clip(p, config.BATAS_PELUANG, 1 - config.BATAS_PELUANG)
 
 
 # ============================================================ tuning
@@ -344,6 +351,18 @@ def main():
     H = config.HASIL_DIR
     H.mkdir(parents=True, exist_ok=True)
     t_mulai = time.time()
+
+    # [v2] hapus output lama milik skrip ini supaya hasil run yang gagal di tengah tidak
+    # tercampur dengan hasil run sebelumnya (hanya nama file yang ditulis skrip ini).
+    for nama_file in OUTPUT_TRAIN_EVAL:
+        (H / nama_file).unlink(missing_ok=True)
+    sesi_test_lama = 0
+    if log.path.exists():
+        lama = pd.read_csv(log.path, usecols=["run_id", "eksperimen"])
+        sesi_test_lama = lama[lama.eksperimen == "E9_FINAL_TEST"].run_id.str.rsplit("-", n=1).str[0].nunique()
+    if sesi_test_lama:
+        print(f"PERHATIAN: test sudah pernah dinilai di {sesi_test_lama} sesi sebelumnya (lihat log). "
+              "Jangan mengubah model berdasarkan angka test.")
 
     data = pd.read_csv(config.DATASET_FILE)
     lab = config.LABEL_UTAMA
@@ -447,7 +466,14 @@ def main():
             p[te] = buat_model("lgbm", best["lgbm"]).fit(dev.iloc[tr], yd[tr]).predict_proba(dev.iloc[te])[:, 1]
         log.catat("E4_kebocoran", "lgbm", "SALAH_split_acak", lab, "oof_acak_latih+validasi", yd, p,
                   params=best["lgbm"], catatan="sengaja salah: masa depan ikut melatih, rangkaian terpisah")
-        baris_e4.append(dict(skenario="SALAH: 5-fold acak (abaikan waktu & rangkaian)", **semua_metrik(yd, p)))
+        baris_e4.append(dict(skenario="SALAH: 5-fold acak, dinilai di semua 1990-2017", **semua_metrik(yd, p)))
+        # [v2] perbandingan apel-ke-apel: nilai prediksi split acak HANYA di baris validasi 2011-2017,
+        # yaitu baris yang sama dengan skenario BENAR.
+        di_val = (dev.split == "validasi").to_numpy()
+        log.catat("E4_kebocoran", "lgbm", "SALAH_split_acak_baris_validasi", lab, "validasi", yd[di_val], p[di_val],
+                  params=best["lgbm"], catatan="baris sama dengan skenario BENAR")
+        baris_e4.append(dict(skenario="SALAH: 5-fold acak, dinilai di baris 2011-2017 yang sama",
+                             **semua_metrik(yd[di_val], p[di_val])))
     jalankan(log, "E4_kebocoran", "lgbm", "SALAH_split_acak", lab, _acak)
 
     def _bocor():
@@ -632,13 +658,26 @@ def main():
                         selisih=mc["a_benar_b_salah"] - mc["a_salah_b_benar"], p_value=round(mc["p_value"], 4),
                         ci_bawah=np.nan, ci_atas=np.nan))
     uj = pd.DataFrame(uji)
+    # [v2] 12 uji sekaligus -> koreksi Holm supaya tidak "beruntung" menemukan p < 0,05
+    uj["p_value_holm"] = holm(uj.p_value.to_numpy()).round(4)
     uj.to_csv(H / "uji_statistik_test.csv", index=False)
     print(uj.to_string(index=False))
 
     # semua grafik dibuat oleh visualisasi.py dari file di hasil/
 
-    ringkas = dict(sesi=sesi, label=lab, model_terpilih=utama_nm, best_params=best,
-                   durasi_menit=round((time.time() - t_mulai) / 60, 1), n_run_dicatat=log.n)
+    import hashlib
+    import importlib
+    import platform
+    versi = {"python": platform.python_version()}
+    for mod in ("numpy", "pandas", "scipy", "sklearn", "lightgbm", "optuna", "imblearn"):
+        try:
+            versi[mod] = importlib.import_module(mod).__version__
+        except Exception:
+            versi[mod] = "tidak ada"
+    ringkas = dict(sesi=sesi, mode="cepat" if args.cepat else "lengkap", label=lab, model_terpilih=utama_nm,
+                   best_params=best, durasi_menit=round((time.time() - t_mulai) / 60, 1), n_run_dicatat=log.n,
+                   n_run_gagal_sesi_ini=log.n_gagal, test_pernah_dinilai_sebelumnya=int(sesi_test_lama),
+                   sha256_dataset=hashlib.sha256(config.DATASET_FILE.read_bytes()).hexdigest(), versi_library=versi)
     (H / "ringkasan_run.json").write_text(json.dumps(ringkas, indent=2, default=str))
     print(f"\nSelesai dalam {ringkas['durasi_menit']} menit. {log.n} run dicatat di runs/log_eksperimen.csv")
 

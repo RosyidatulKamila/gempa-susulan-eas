@@ -37,10 +37,18 @@ Kami hanya memakainya sebagai pembanding. → `hasil/track_a_penanganan_kelas.cs
 Fokus kami probabilitas yang jujur. Log loss adalah proper scoring rule yang menghukum ranking buruk
 dan probabilitas salah ukuran sekaligus. PR-AUC tetap dilaporkan.
 
-**10. Isotonik memberi peluang 0 untuk sebagian gempa. Bahaya?**
-Ya. Isotonik berbentuk tangga; bin tanpa positif → peluang 0. Di test 23 gempa diberi 0 (kebetulan tidak
-ada yang positif). Dalam pemakaian nyata ini berbahaya; Platt lebih aman. Aturan pemilihan kami tidak
-mempertimbangkan ini, dan itu kami tulis sebagai pelajaran, bukan diubah setelah melihat test.
+**10. Isotonik bisa memberi peluang 0%. Bahaya?**
+Ya. Isotonik berbentuk tangga; bin tanpa positif → peluang 0. Di data latih+validasi ada gempa positif yang
+diberi ~0%. Di v2 semua peluang dibatasi ke [1%, 99%] (`config.BATAS_PELUANG`). Kami akui ini perubahan
+setelah test pernah dinilai; efeknya di test kecil (log loss 0,312 → 0,313) dan semuanya tercatat di log.
+
+**10b. Split acak menaikkan skor?**
+Di data kami tidak, kalau dinilai di baris yang sama (0,539 vs 0,542), karena 88% rangkaian hanya berisi
+satu gempa utama. Kebocoran yang benar-benar menaikkan skor adalah fitur masa depan (0,54 → 0,65).
+
+**10c. Bagaimana kalian BUKTIKAN fitur tidak bocor?**
+`uji_otomatis.py` memotong katalog tepat di jam ke-24 lalu menghitung ulang fitur 118 gempa utama: semua
+identik. Uji itu kami cek bisa gagal: kalau fitur hari 0–8 disisipkan, uji langsung gagal.
 
 **11. Bagaimana kalian tahu test tidak bocor?**
 Model dipilih otomatis dari validasi sebelum test diprediksi; tuning, kalibrasi, dan threshold hanya
@@ -58,4 +66,4 @@ Kami tidak mengubah model berdasarkan test.
 Aturan dosen: hanya untuk data yang tidak berkelompok/berurutan waktu. Data kami keduanya.
 
 **15. Bisa diulang?**
-`bash run_all.sh`, seed 42, snapshot data + SHA-256. Dua uji asap memberi hasil identik di 51 dari 51 run.
+`bash run_all.sh`, seed 42, snapshot data + SHA-256, versi library dipin. Di mesin & versi sama hasilnya identik (51/51 run). Versi library lain (mis. bawaan Colab) bisa memberi selisih kecil; `ringkasan_run.json` mencatat versi yang dipakai.

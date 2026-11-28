@@ -2,7 +2,7 @@
 
 > Pakai template IEEE conference (Overleaf: "IEEE Conference Template"). Struktur di bawah mengikuti
 > urutan standar IEEE plus bab Keterbatasan yang diwajibkan dosen.
-> **Tanda:** [MENUNGGU] = perlu diisi kalian. [ANGKA] = angka sudah ada dari run `20261125-050802`,
+> **Tanda:** [MENUNGGU] = perlu diisi kalian. [ANGKA] = angka sudah ada dari run v2 `20261128-150920`,
 > cek ulang kalau pipeline dijalankan ulang. Perkiraan halaman ada di setiap judul.
 
 ---
@@ -84,11 +84,15 @@ Tabel `hasil/hasil_test.csv` + `hasil/uji_statistik_test.csv` [ANGKA]. Reliabili
 `hasil/sensitivitas_label.csv` [ANGKA]: untuk y_bath, RJ = konstanta (PR-AUC = proporsi 0,118),
 LGBM 0,397.
 ### G. Demo kebocoran
-`hasil/demo_kebocoran.csv` [ANGKA]. Grafik batang 3 skenario cocok untuk presentasi.
+`hasil/demo_kebocoran.csv` [ANGKA], `hasil/gambar/fig10_demo_kebocoran.png`. Pesan: fitur masa depan
+menaikkan PR-AUC 0,54 → 0,65; split acak **tidak** menaikkan skor kalau dinilai di baris yang sama
+(0,539 vs 0,542) karena 88% rangkaian hanya berisi satu gempa utama. Tambahkan uji otomatis pemotongan
+katalog di jam ke-24 (`uji_otomatis.py`) sebagai bukti tidak ada fitur yang bocor.
 
 ## VI. Pembahasan (±1 halaman)
-- Kenapa keunggulan di validasi menyusut di test? Hipotesis (post-hoc, tandai jelas): perubahan deteksi gempa
-  kecil sehingga arti "jumlah susulan 24 jam" bergeser; perbedaan komposisi rangkaian 2018–2026
+- Kenapa keunggulan di validasi menyusut di test? Hipotesis (post-hoc, tandai jelas): (1) winner's curse saat
+  memilih 1 dari 9 kandidat di validasi kecil; (2) perubahan deteksi gempa kecil sehingga arti "jumlah susulan
+  24 jam" bergeser; (3) perbedaan komposisi rangkaian 2018–2026
   [MENUNGGU: diskusikan; JANGAN ubah model berdasarkan test].
 - Analisis galat (`hasil/analisis_galat.csv`, OOF): galat terbesar di gempa M6,5–6,9 dan kasus mirip swarm
   (Brier 0,27); gempa dalam hampir tidak pernah positif.
@@ -105,10 +109,13 @@ LGBM 0,397.
 6. **Sampel kecil:** 36 positif di test → interval lebar, daya uji rendah.
 7. **Wilayah dan radius** adalah pembagian kasar; kotak ikut mencakup Mindanao dan PNG.
 8. **Hiperparameter E7** dipakai ulang dari label utama (tidak di-tuning ulang).
-9. **Kalibrasi isotonik berbentuk tangga:** memberi peluang tepat 0 untuk 23 gempa di test dan 1 untuk 3 gempa.
-   Kebetulan tidak ada positif yang diberi 0, tapi dalam pemakaian nyata ini berbahaya. Aturan pemilihan
-   (log loss validasi) tidak mempertimbangkannya; kami melaporkannya, tidak mengubah model setelah melihat test.
-10. Bukan sistem peringatan dini.
+9. **Kalibrasi isotonik berbentuk tangga** dan bisa memberi peluang tepat 0%. Di v2 semua peluang dibatasi
+   ke [1%, 99%]. Alasannya dari data latih+validasi, tetapi perubahan ini dibuat setelah test pernah dinilai
+   (4 sesi, semua di log), jadi kami sebut sebagai perubahan pasca-test (`docs/audit_v2.md`).
+10. **Winner's curse:** model dipilih dari 9 kandidat di 204 baris validasi, jadi skor validasinya cenderung
+   terlalu optimis. Ini ikut menjelaskan penurunan validasi → test.
+11. **Uji tahan wilayah** memakai hiperparameter yang dipilih di data latih yang ikut berisi wilayah yang ditahan.
+12. Bukan sistem peringatan dini.
 
 ## VIII. Kesimpulan (±0,25 halaman)
 [MENUNGGU: 3–4 kalimat, isi setelah pembahasan disepakati.]

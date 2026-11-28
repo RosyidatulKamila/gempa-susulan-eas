@@ -1,5 +1,6 @@
 {
-  "sesi": "20261125-052800",
+  "sesi": "20261128-150920",
+  "mode": "lengkap",
   "label": "y_m5",
   "model_terpilih": "rf+isotonik",
   "best_params": {
@@ -21,6 +22,19 @@
       "reg_lambda": 0.03423016430521757
     }
   },
-  "durasi_menit": 6.6,
-  "n_run_dicatat": 57
+  "durasi_menit": 7.0,
+  "n_run_dicatat": 58,
+  "n_run_gagal_sesi_ini": 0,
+  "test_pernah_dinilai_sebelumnya": 4,
+  "sha256_dataset": "2e2f37e4edffb046db437f121c85fbdcad833b92230815560dbbab658c69361e",
+  "versi_library": {
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1",
+    "sklearn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "optuna": "5.1.0",
+    "imblearn": "0.14.2"
+  }
 }

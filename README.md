@@ -23,19 +23,20 @@ dikelompokkan per rangkaian gempa.
 
 ```bash
 pip install -r requirements.txt
-bash run_all.sh            # lengkap, ±6 menit di laptop 4 core, ±10–20 menit di Colab gratis
+bash run_all.sh            # lengkap, ±7 menit di laptop 4 core (Colab gratis 2 core: lebih lama, belum diukur)
 bash run_all.sh --cepat    # uji asap ±2 menit (Optuna 5 percobaan, bootstrap 100)
 ```
 
-`run_all.sh` menjalankan tiga langkah berurutan:
+Butuh Python ≥ 3.11 (versi di `requirements.txt` diuji di Python 3.12 dan 3.13).
+`run_all.sh` menjalankan lima langkah berurutan dan berhenti di langkah pertama yang gagal:
 
 | Langkah | File | Isi |
 |---|---|---|
 | 1 | `download.py` | Unduh katalog USGS (3 potong, tanggal akhir dikunci). Otomatis dilewati kalau `data/raw/` sudah berisi CSV. |
 | 2 | `build_dataset.py` | Bersihkan katalog, EDA, pilih gempa utama, hitung fitur & label → `data/processed/dataset_gempa_utama.csv` |
-| 3 | `train_eval.py` | Eksperimen E0–E9, semua run dicatat di `runs/log_eksperimen.csv`, tabel & grafik di `hasil/` |
-
-| 4 | `visualisasi.py` | Semua grafik dari file di `hasil/` → `hasil/gambar/` (tidak melatih apa pun) |
+| 3 | `uji_otomatis.py` | 8 uji: kebocoran waktu (katalog dipotong di jam ke-24, fitur harus identik), kolom terlarang, split & jendela label, gempa utama kausal, rangkaian, rumus RJ, geometri, metrik |
+| 4 | `train_eval.py` | Eksperimen E0–E9, semua run dicatat di `runs/log_eksperimen.csv`, tabel di `hasil/` |
+| 5 | `visualisasi.py` | Semua grafik dari file di `hasil/` → `hasil/gambar/` (tidak melatih apa pun) |
 
 Seed tetap (`config.SEED = 42`) dipakai di split CV, Optuna, model, SMOTE, dan bootstrap.
 Snapshot data mentah yang dipakai di laporan ikut disimpan di `data/raw/` beserta SHA-256 di
@@ -49,14 +50,16 @@ seismologi.py      haversine, jendela Gardner–Knopoff, panjang ruptur Wells–
 evaluasi.py        metrik, bootstrap per rangkaian, paired bootstrap, McNemar
 download.py        langkah 1
 build_dataset.py   langkah 2
-train_eval.py      langkah 3
-visualisasi.py     langkah 4 (grafik)
+uji_otomatis.py    langkah 3 (uji kebocoran & logika)
+train_eval.py      langkah 4
+visualisasi.py     langkah 5 (grafik)
 run_all.sh         satu perintah
 data/raw/          snapshot CSV USGS + manifest.json
 hasil/             tabel untuk laporan; hasil/gambar/ = grafik (dibuat ulang setiap run)
 runs/              log_eksperimen.csv (semua run, termasuk gagal & sengaja salah) + percobaan Optuna
 docs/              proposal, kerangka laporan IEEE, cek kebocoran, model card, datasheet,
-                   pernyataan kontribusi & AI, kerangka presentasi, persiapan viva
+                   pernyataan kontribusi & AI, kerangka presentasi, persiapan viva,
+                   audit_v2.md (daftar masalah yang ditemukan & diperbaiki di versi 2)
 ```
 
 ## Keputusan desain dan alasannya
@@ -73,9 +76,9 @@ docs/              proposal, kerangka laporan IEEE, cek kebocoran, model card, d
 | Split | latih 1990–2010, validasi 2011–2017, test 2018–2026 | Test berisi 274 gempa utama dan 36 positif. Interval tetap lebar, jadi dilaporkan | dicek ke data |
 | Pemilihan model akhir | log loss validasi terendah di antara LR/RF/LGBM × {tanpa, Platt, isotonik} | Aturan ditulis di kode sebelum test dibuka, jadi test tidak ikut memilih | wajib |
 | Tuning | Optuna TPE, maks 50 percobaan/model, objektif log loss 5-fold StratifiedGroupKFold di latih | Log loss = proper scoring rule, sesuai fokus kalibrasi | sesuai aturan dosen |
-| Kalibrasi | Platt/isotonik dilatih di prediksi out-of-fold data latih | Validasi tetap bersih untuk memilih | — |
+| Kalibrasi | Platt/isotonik dilatih di prediksi out-of-fold data latih; peluang dibatasi ke [1%, 99%] | Validasi tetap bersih untuk memilih. Batas 1% karena isotonik bisa memberi tepat 0% (v2) | — |
 | Baseline | proporsi, LR magnitudo saja, RJ generik (Page et al. 2016), RJ dikalibrasi (a, b dicari di data latih) | Supaya ML tidak dibandingkan dengan baseline yang sengaja lemah | — |
-| Interval & uji | bootstrap 1.000× per rangkaian; paired bootstrap; McNemar eksak | Gempa dalam satu rangkaian tidak independen | sesuai aturan dosen |
+| Interval & uji | bootstrap 1.000× per rangkaian; paired bootstrap; McNemar eksak; koreksi Holm untuk 12 uji | Gempa dalam satu rangkaian tidak independen | sesuai aturan dosen |
 | Conformal prediction | tidak dipakai | Data berurutan waktu & berkelompok (aturan dosen) | ditulis alasannya |
 
 ### Kenapa RJ dikalibrasi hanya mencari a dan b?
@@ -83,7 +86,7 @@ Dengan satu jendela waktu tetap (hari 1–8), integral Omori hanya konstanta, ja
 dipisahkan dari label biner. Untuk `y_bath`, M_utama − M_target selalu 1, jadi b juga tidak berpengaruh
 dan RJ memberi peluang yang sama untuk semua gempa (PR-AUC = proporsi positif). Ini bukan bug, ini sifat rumusnya.
 
-## Ringkasan hasil (run `20261125-050802`, data unduhan 23 Nov 2026)
+## Ringkasan hasil (versi 2, run `20261128-150920`, data snapshot 23 Nov 2026)
 
 Data: 41.623 kejadian M ≥ 4,5 → 1.892 gempa utama (1973–2026) → **1.244 gempa utama 1990–2026**
 dalam 1.080 rangkaian.
@@ -96,21 +99,22 @@ dalam 1.080 rangkaian.
 | RJ generik | 0,211 | 0,1018 | 0,361 |
 | RJ dikalibrasi | 0,211 | 0,0962 | 0,339 |
 | LR semua fitur | 0,472 | 0,0765 | 0,267 |
-| RF + isotonik (terpilih) | 0,468 | 0,0704 | 0,246 |
+| RF + isotonik (terpilih) | 0,468 | 0,0705 | 0,248 |
 | LightGBM | 0,542 | 0,0716 | 0,255 |
 
 **Test 2018–2026, dibuka sekali (274 gempa, 36 positif)**
 
-| Model | PR-AUC [CI 95%] | Brier [CI 95%] | Log loss |
-|---|---|---|---|
-| RF + isotonik | 0,491 [0,319; 0,644] | 0,0949 [0,068; 0,123] | 0,312 |
-| RJ dikalibrasi | 0,420 [0,254; 0,574] | 0,0950 [0,070; 0,123] | 0,326 |
-| RJ generik | 0,420 [0,254; 0,574] | 0,0973 [0,070; 0,127] | 0,337 |
-| LR magnitudo saja | 0,420 [0,254; 0,574] | 0,0946 [0,069; 0,123] | 0,325 |
-| Proporsi | 0,131 | 0,1142 | 0,389 |
+| Model | PR-AUC [CI 95%] | Brier [CI 95%] | Log loss | Recall@10% |
+|---|---|---|---|---|
+| RF + isotonik | 0,491 [0,319; 0,644] | 0,0949 [0,068; 0,123] | 0,313 | 0,356 |
+| RJ dikalibrasi | 0,420 [0,254; 0,574] | 0,0950 [0,070; 0,123] | 0,326 | 0,417 |
+| RJ generik | 0,420 [0,254; 0,574] | 0,0973 [0,070; 0,127] | 0,337 | 0,417 |
+| LR magnitudo saja | 0,420 [0,254; 0,574] | 0,0946 [0,069; 0,123] | 0,325 | 0,417 |
+| Proporsi | 0,131 | 0,1142 | 0,389 | 0,102 |
 
 Paired bootstrap RF+isotonik vs RJ dikalibrasi: ΔPR-AUC +0,070 [−0,041; +0,176], p ≈ 0,24;
-ΔBrier −0,0001 [−0,015; +0,016], p ≈ 0,94. **Tidak ada beda yang signifikan.**
+ΔBrier −0,0001 [−0,015; +0,016], p ≈ 0,94. Setelah koreksi Holm untuk 12 uji, semua p = 1,0.
+**Tidak ada beda yang signifikan.**
 
 Temuan yang perlu dibahas di laporan:
 1. Di validasi ML jauh lebih baik dari RJ (Brier 0,070 vs 0,096), tapi di test keunggulan itu hampir hilang.
@@ -121,14 +125,19 @@ Temuan yang perlu dibahas di laporan:
 2. Importance per kelompok (validasi): aktivitas 24 jam (B) dominan; sejarah wilayah (C) ≈ 0.
 3. Track A: `class_weight` dan SMOTE menaikkan Brier hampir 2× (probabilitas rusak) tanpa menaikkan PR-AUC.
    Mengatur threshold dari OOF memberi recall serupa tanpa merusak probabilitas.
-4. Demo kebocoran: split acak menaikkan PR-AUC 0,54 → 0,58; fitur hari 0–8 menaikkan ke 0,65.
-5. Model terpilih (isotonik) memberi peluang tepat 0 untuk 23 gempa di test. Ini kelemahan isotonik
-   (bentuk tangga) yang dibahas di Keterbatasan.
+4. Demo kebocoran: fitur yang melihat hari 0–8 menaikkan PR-AUC validasi 0,54 → 0,65 (skor palsu).
+   Split acak **tidak** menaikkan skor kalau dinilai di baris yang sama (0,539 vs 0,542). Angka 0,58 di
+   versi 1 hanya karena dinilai di baris yang berbeda. Penyebabnya: 88% rangkaian hanya berisi satu gempa
+   utama, jadi "bocor lewat rangkaian" hampir tidak terjadi di data ini.
+5. Kalibrasi isotonik bisa memberi peluang tepat 0%. Di v2 semua peluang dibatasi ke [1%, 99%]
+   (lihat `docs/audit_v2.md`, termasuk catatan bahwa ini perubahan setelah test pernah terlihat).
 6. Uji tahan wilayah: gabungan PR-AUC 0,53 (ML) vs 0,43 (RJ), tapi di Sumatra-Andaman dan Sulawesi-Maluku RJ lebih baik.
 
-Angka ini berasal dari satu run. Dua uji asap berturut-turut memberi 51 dari 51 run dengan metrik identik,
-jadi pipeline deterministik di mesin yang sama (versi library berbeda bisa memberi selisih kecil).
-Kalau data diunduh ulang, angkanya bisa sedikit berubah karena revisi USGS.
+**Reprodusibilitas (sudah diuji).** Versi persis `requirements.txt` di Python 3.12 memberi tabel test yang
+**identik** dengan tabel di atas (Python 3.13). Dengan versi mirip bawaan Colab (pandas 2.2, numpy 2.0,
+scikit-learn 1.6, lightgbm 4.5) jalur Optuna berubah sehingga model RF sedikit berbeda: test PR-AUC 0,468,
+Brier 0,0926, log loss 0,312. Semua baseline identik dan kesimpulannya sama. Kalau data diunduh ulang dari USGS, angka juga bisa berubah karena
+revisi katalog. Supaya identik dengan tabel di atas: pakai snapshot `data/raw/` dan `requirements.txt`.
 
 ## Metrik evaluasi yang dipakai
 
@@ -158,7 +167,7 @@ untuk semua gempa sudah 87,5% benar.
 | `fig07_reliabilitas_test.png`, `fig07b_…validasi.png` | Reliability diagram + sebaran peluang; efek Platt vs isotonik |
 | `fig08_confusion_matrix_test.png` | Confusion matrix model akhir vs RJ vs LR-magnitudo |
 | `fig09_track_a_penanganan_kelas.png` | Tanpa vs class_weight vs SMOTE |
-| `fig10_demo_kebocoran.png` | Skor palsu dari split acak & fitur masa depan |
+| `fig10_demo_kebocoran.png` | Skor palsu dari fitur masa depan; split acak dinilai di baris sama vs berbeda |
 | `fig11_uji_tahan_wilayah.png` | Per wilayah: model akhir vs RJ |
 | `fig12_importance_kelompok.png` | Importance per kelompok fitur |
 
@@ -169,9 +178,10 @@ Angka di balik grafik 03–04 (dengan batas interval) ada di `hasil/perbandingan
 `runs/log_eksperimen.csv`: satu baris = satu run. Kolom penting: `run_id` (sesi-nomor), `eksperimen`
 (E0–E9), `model`, `varian`, `eval_pada` (validasi / TEST / wilayah_x / oof_…), `status` (ok/gagal),
 metrik, `*_ci95`, `params`, `catatan`. Log **tidak pernah ditimpa**, setiap run menambah baris.
-Log saat ini berisi 4 sesi: dua uji asap (`-cepat`; sesi pertama memuat 6 run **gagal** karena bug kunci
-`threshold` di E2 yang lalu diperbaiki) dan dua run lengkap (yang kedua hanya menambah penyimpanan prediksi
-untuk grafik; metriknya identik). Percobaan Optuna per model ada di
+Log saat ini berisi 5 sesi: dua uji asap v1 (`-cepat`; sesi pertama memuat 6 run **gagal** karena bug kunci
+`threshold` di E2 yang lalu diperbaiki), dua run lengkap v1 (yang kedua hanya menambah penyimpanan prediksi
+untuk grafik; metriknya identik), dan satu run lengkap v2. `hasil/ringkasan_run.json` mencatat versi library,
+SHA-256 dataset, dan berapa kali test sudah dinilai sebelumnya. Percobaan Optuna per model ada di
 `runs/optuna_<model>_<label>.csv`.
 
 ## Keterbatasan utama (detail di `docs/laporan_kerangka.md`)

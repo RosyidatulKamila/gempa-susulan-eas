@@ -9,7 +9,7 @@
 | 5 | Gempa utama kausal | Jendela GK + Wells–Coppersmith; kenapa foreshock tidak dibuang | gambar sketsa garis waktu [MENUNGGU] | 1,5 |
 | 6 | Fitur & label | 3 kelompok fitur; garis waktu jam 0–24 (fitur) vs 24 jam–hari 8 (label) | `train_eval.py: FITUR_KELOMPOK` | 1 |
 | 7 | Split & baseline | Latih/validasi/test per waktu; 4 baseline termasuk RJ terkalibrasi | README | 1 |
-| 8 | **Split acak vs split benar** | Grafik batang 3 skenario demo kebocoran | `hasil/gambar/fig10_demo_kebocoran.png` | 1,5 |
+| 8 | **Demo kebocoran** | Fitur masa depan: 0,54 → 0,65 (palsu). Split acak di baris sama: tidak naik. Uji potong katalog di jam ke-24 | `hasil/gambar/fig10_demo_kebocoran.png` | 1,5 |
 | 9 | Track A | class weight / SMOTE merusak Brier; threshold dari OOF cukup | `hasil/gambar/fig09_track_a_penanganan_kelas.png` | 1 |
 | 10 | **ML vs rumus 1989 (test)** | Tabel + interval + p-value; reliability diagram | `hasil/gambar/fig04`, `fig05`, `fig07`, `fig08` | 2 |
 | 11 | Tahan wilayah & analisis galat | Wilayah di mana RJ menang; swarm & M6,5–6,9 | `hasil/gambar/fig11_uji_tahan_wilayah.png`, `hasil/analisis_galat.csv` | 1,5 |

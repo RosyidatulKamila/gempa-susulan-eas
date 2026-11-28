@@ -15,13 +15,37 @@ EPS = 1e-6
 
 
 def recall_at_k(y, p, fraksi=0.10):
-    """Dari k = fraksi x n gempa utama dengan skor tertinggi, berapa persen semua positif tertangkap."""
-    y, p = np.asarray(y), np.asarray(p)
+    """
+    Dari k = fraksi x n gempa utama dengan skor tertinggi, berapa persen semua positif tertangkap.
+
+    Skor KEMBAR ditangani adil: kalau batas k jatuh di tengah sekelompok skor yang sama
+    (sering terjadi pada RJ & LR-magnitudo, karena magnitudo dibulatkan 0,1), kelompok itu
+    dihitung dengan nilai harapan (seolah diurutkan acak), bukan menurut urutan baris di file.
+    Tanpa ini, skor baseline bisa berubah hanya karena urutan data.
+    """
+    y, p = np.asarray(y), np.asarray(p, dtype=float)
     if y.sum() == 0:
         return np.nan
     k = max(1, int(math.ceil(fraksi * len(y))))
-    top = np.argsort(-p, kind="stable")[:k]
-    return y[top].sum() / y.sum()
+    batas = np.sort(p)[::-1][k - 1]
+    di_atas = p > batas
+    kembar = p == batas
+    sisa = k - di_atas.sum()
+    tertangkap = y[di_atas].sum() + sisa * y[kembar].mean()
+    return tertangkap / y.sum()
+
+
+def holm(p_values):
+    """Koreksi Holm-Bonferroni untuk banyak uji sekaligus (mengontrol family-wise error)."""
+    p = np.asarray(p_values, dtype=float)
+    urut = np.argsort(p)
+    m = len(p)
+    adj = np.empty(m)
+    maks = 0.0
+    for r, i in enumerate(urut):
+        maks = max(maks, (m - r) * p[i])
+        adj[i] = min(1.0, maks)
+    return adj
 
 
 def ece(y, p, n_bin=10):

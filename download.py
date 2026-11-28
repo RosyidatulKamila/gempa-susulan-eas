@@ -74,12 +74,19 @@ def main():
             continue
         # Cek jumlah dulu: kalau mendekati batas, potongannya harus diperkecil.
         # endpoint /count tanpa parameter format mengembalikan angka polos
-        url_count = buat_url(mulai, akhir, fmt=None).replace("/query?", "/count?")
+        url_count = buat_url(mulai, akhir, fmt=None).replace("/query?", "/count?").replace("&orderby=time-asc", "")
         n = int(ambil(url_count).decode().strip())
         print(f"[unduh] {mulai} s.d. {akhir}: {n} kejadian")
         if n >= BATAS_BARIS_USGS:
             sys.exit(f"Rentang {mulai}-{akhir} berisi {n} baris (>= batas USGS). Perkecil rentangnya.")
-        path.write_bytes(ambil(buat_url(mulai, akhir)))
+        isi = ambil(buat_url(mulai, akhir))
+        # [v2] pastikan yang diterima benar CSV USGS (bukan halaman error) dan jumlahnya cocok
+        if not isi.startswith(b"time,latitude,longitude"):
+            sys.exit(f"Respons USGS untuk {mulai}-{akhir} bukan CSV yang diharapkan:\n{isi[:300]!r}")
+        n_baris = isi.count(b"\n") - 1
+        if abs(n_baris - n) > max(5, 0.001 * n):
+            print(f"  PERINGATAN: diterima {n_baris} baris, endpoint count bilang {n}")
+        path.write_bytes(isi)
         time.sleep(1)  # sopan ke server
 
     manifest = {p.name: {"sha256": sha256(p), "bytes": p.stat().st_size}

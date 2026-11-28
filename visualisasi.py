@@ -103,7 +103,8 @@ def fig_peta(data):
     ax.set_xlim(config.MIN_LON, config.MAX_LON); ax.set_ylim(config.MIN_LAT, config.MAX_LAT)
     ax.set_aspect("equal")
     ax.set_xlabel("bujur"); ax.set_ylabel("lintang")
-    ax.set_title("Lokasi 1.244 gempa utama 1990–2026 (ukuran = magnitudo) dan batas wilayah", loc="left")
+    ax.set_title(f"Lokasi {len(data):,} gempa utama {data.tahun.min()}–{data.tahun.max()} (ukuran = magnitudo) "
+                 "dan batas wilayah".replace(",", "."), loc="left")
     ax.legend(loc="lower left", fontsize=8, markerscale=0.6)
     simpan(fig, "fig02_peta_gempa_utama.png")
 
@@ -155,7 +156,8 @@ def fig_validasi_vs_test(tab_v, tab_t):
             w = WARNA[kunci(t_nm)]
             ax.plot([0, 1], [a, b], color=w, lw=2, marker="o", ms=7, markeredgecolor="white",
                     label=label_model(t_nm))
-        ax.set_xticks([0, 1], ["validasi\n2011–2017", "test\n2018–2026"])
+        ax.set_xticks([0, 1], [f"validasi\n{config.TAHUN_AKHIR_LATIH + 1}–{config.TAHUN_AKHIR_VALIDASI}",
+                              f"test\n{config.TAHUN_AKHIR_VALIDASI + 1}–2026"])
         ax.set_xlim(-0.2, 1.2)
         ax.set_title(f"{judul_m} ({arah})", loc="left", fontsize=9)
     h, l = axes[0].get_legend_handles_labels()
@@ -264,17 +266,25 @@ def fig_track_a():
 
 def fig_kebocoran():
     d = pd.read_csv(H / "demo_kebocoran.csv")
-    label = ["BENAR\nsplit waktu", "SALAH\nsplit acak", "SALAH\nfitur hari 0–8"]
-    warna = ["#257de0", "#f47230", "#ec4647"]
-    fig, axes = plt.subplots(1, 2, figsize=(8.5, 3.2))
-    for ax, (mk, judul) in zip(axes, [("pr_auc", "PR-AUC (↑) - skor palsu naik"), ("brier", "Brier (↓)")]):
-        ax.bar(range(len(d)), d[mk], color=warna[:len(d)], width=0.6, edgecolor="white", linewidth=1)
+    def nama_pendek(sk):
+        if sk.startswith("BENAR"):
+            return "BENAR\nsplit waktu\n(validasi 2011–17)", "#257de0"
+        if "baris 2011" in sk:
+            return "SALAH: split acak\n(baris validasi\nyang sama)", "#f47230"
+        if "acak" in sk:
+            return "SALAH: split acak\n(semua 1990–2017)", "#f2a600"
+        return "SALAH: fitur\nhari 0–8\n(validasi 2011–17)", "#ec4647"
+    label, warna = zip(*[nama_pendek(sk) for sk in d.skenario])
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+    for ax, (mk, judul) in zip(axes, [("pr_auc", "PR-AUC (↑)"), ("brier", "Brier (↓)")]):
+        ax.bar(range(len(d)), d[mk], color=warna, width=0.6, edgecolor="white", linewidth=1)
         for i, v in enumerate(d[mk]):
             ax.text(i, v, f"{v:.3f}", ha="center", va="bottom", fontsize=8)
-        ax.set_xticks(range(len(d)), label[:len(d)])
+        ax.set_xticks(range(len(d)), label, fontsize=7.5)
         ax.set_title(judul, loc="left", fontsize=9)
         ax.grid(axis="x", visible=False)
-    fig.suptitle("Demo kebocoran (LightGBM, sengaja salah): angka naik, padahal modelnya tidak lebih pintar",
+    fig.suptitle("Demo kebocoran (LightGBM, sengaja salah): fitur masa depan menaikkan skor palsu; split acak "
+                 "hanya terlihat lebih baik karena dinilai di baris berbeda",
                  x=0.01, ha="left", fontsize=10)
     fig.tight_layout()
     simpan(fig, "fig10_demo_kebocoran.png")
@@ -338,13 +348,14 @@ def main():
     urut_v = kol_v[::-1]
     tab_v = tabel_metrik_ci(pv, urut_v, n_boot)
     tab_v.round(4).to_csv(H / "perbandingan_metrik_validasi.csv", index=False)
-    fig_perbandingan(tab_v, "Perbandingan metrik di VALIDASI 2011–2017 (204 gempa utama, 22 positif)",
+    fig_perbandingan(tab_v, f"Perbandingan metrik di VALIDASI {config.TAHUN_AKHIR_LATIH + 1}–{config.TAHUN_AKHIR_VALIDASI} "
+                            f"({len(pv)} gempa utama, {int(pv.y.sum())} positif)",
                      "fig03_perbandingan_metrik_validasi.png")
 
     kol_t = [c for c in pt.columns if c not in ("id_gempa", "id_rangkaian", "y")]
     tab_t = tabel_metrik_ci(pt, kol_t, n_boot)
     tab_t.round(4).to_csv(H / "perbandingan_metrik_test.csv", index=False)
-    fig_perbandingan(tab_t, f"Perbandingan metrik di TEST 2018–2026 ({len(pt)} gempa utama, {int(pt.y.sum())} positif), "
+    fig_perbandingan(tab_t, f"Perbandingan metrik di TEST {config.TAHUN_AKHIR_VALIDASI + 1}–{data.tahun.max()} ({len(pt)} gempa utama, {int(pt.y.sum())} positif), "
                             "dibuka sekali", "fig04_perbandingan_metrik_test.png")
     fig_validasi_vs_test(tab_v, tab_t)
 
