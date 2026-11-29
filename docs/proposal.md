@@ -51,7 +51,7 @@ Hasil "ML tidak menang jauh" tetap bernilai, karena menunjukkan seberapa kuat ru
 
 ## 4. Luaran
 
-Repositori satu perintah (`bash run_all.sh`), log semua run, laporan IEEE 8–12 halaman, model card +
+Repositori satu perintah (`python run_all.py`), log semua run, laporan IEEE 8–12 halaman, model card +
 datasheet, presentasi 10–15 menit, pernyataan kontribusi dan pemakaian AI.
 
 ## 5. Risiko

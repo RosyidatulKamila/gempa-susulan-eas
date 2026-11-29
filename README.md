@@ -21,14 +21,23 @@ dikelompokkan per rangkaian gempa.
 
 ## Cara menjalankan (satu perintah)
 
+Cek dulu versi Python: `python --version`.
+
+| Python | Perintah instal |
+|---|---|
+| 3.12 atau lebih baru | `pip install -r requirements.txt` |
+| 3.11 | `pip install -r requirements-py311.txt` (numpy 2.5 & scipy 1.18 butuh 3.12, jadi diganti numpy 2.4.6 & scipy 1.17.1) |
+| 3.10 atau lebih lama | tidak didukung; pasang Python 3.12 |
+
+Lalu jalankan (Windows PowerShell/CMD, macOS, Linux sama):
+
 ```bash
-pip install -r requirements.txt
-bash run_all.sh            # lengkap, ±7 menit di laptop 4 core (Colab gratis 2 core: lebih lama, belum diukur)
-bash run_all.sh --cepat    # uji asap ±2 menit (Optuna 5 percobaan, bootstrap 100)
+python run_all.py            # lengkap, ±7–9 menit di laptop 4 core
+python run_all.py --cepat    # uji asap ±2 menit (Optuna 5 percobaan, bootstrap 100)
 ```
 
-Butuh Python ≥ 3.11 (versi di `requirements.txt` diuji di Python 3.12 dan 3.13).
-`run_all.sh` menjalankan lima langkah berurutan dan berhenti di langkah pertama yang gagal:
+Di Linux/macOS/Git Bash juga bisa `bash run_all.sh`. Kedua cara menjalankan lima langkah yang sama
+dan berhenti di langkah pertama yang gagal:
 
 | Langkah | File | Isi |
 |---|---|---|
@@ -53,7 +62,10 @@ build_dataset.py   langkah 2
 uji_otomatis.py    langkah 3 (uji kebocoran & logika)
 train_eval.py      langkah 4
 visualisasi.py     langkah 5 (grafik)
-run_all.sh         satu perintah
+run_all.py         satu perintah (semua OS, termasuk Windows)
+run_all.sh         satu perintah (bash)
+requirements.txt        versi persis, Python >= 3.12
+requirements-py311.txt  versi untuk Python 3.11 (hasil diuji identik)
 data/raw/          snapshot CSV USGS + manifest.json
 hasil/             tabel untuk laporan; hasil/gambar/ = grafik (dibuat ulang setiap run)
 runs/              log_eksperimen.csv (semua run, termasuk gagal & sengaja salah) + percobaan Optuna
@@ -133,8 +145,9 @@ Temuan yang perlu dibahas di laporan:
    (lihat `docs/audit_v2.md`, termasuk catatan bahwa ini perubahan setelah test pernah terlihat).
 6. Uji tahan wilayah: gabungan PR-AUC 0,53 (ML) vs 0,43 (RJ), tapi di Sumatra-Andaman dan Sulawesi-Maluku RJ lebih baik.
 
-**Reprodusibilitas (sudah diuji).** Versi persis `requirements.txt` di Python 3.12 memberi tabel test yang
-**identik** dengan tabel di atas (Python 3.13). Dengan versi mirip bawaan Colab (pandas 2.2, numpy 2.0,
+**Reprodusibilitas (sudah diuji).** Versi persis `requirements.txt` di Python 3.12, dan
+`requirements-py311.txt` di Python 3.11, memberi tabel validasi dan test yang **identik** dengan tabel di
+atas (Python 3.13). Pengujian dilakukan di Linux; Windows belum diuji langsung. Dengan versi mirip bawaan Colab (pandas 2.2, numpy 2.0,
 scikit-learn 1.6, lightgbm 4.5) jalur Optuna berubah sehingga model RF sedikit berbeda: test PR-AUC 0,468,
 Brier 0,0926, log loss 0,312. Semua baseline identik dan kesimpulannya sama. Kalau data diunduh ulang dari USGS, angka juga bisa berubah karena
 revisi katalog. Supaya identik dengan tabel di atas: pakai snapshot `data/raw/` dan `requirements.txt`.

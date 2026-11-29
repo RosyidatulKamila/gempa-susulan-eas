@@ -43,5 +43,5 @@
 - **Tidak cocok:** keputusan keselamatan publik; wilayah lain tanpa validasi ulang.
 
 ## Distribusi & pemeliharaan
-- Data asal domain publik (USGS). Dataset turunan bisa dibuat ulang dengan `bash run_all.sh`.
+- Data asal domain publik (USGS). Dataset turunan bisa dibuat ulang dengan `python run_all.py`.
 - Pemelihara: [MENUNGGU]. Tidak ada rencana pembaruan setelah EAS.

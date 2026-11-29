@@ -102,7 +102,7 @@ def uji_geometri():
     assert abs(d - 111.19) < 0.5, d
     r = radius_zona_susulan_km(np.array([5.5, 9.1]))
     assert 40 < r[0] < 55 and 700 < r[1] < 1000, r
-    return f"haversine 1° = {d:.1f} km; radius M5,5 = {r[0]:.0f} km, M9,1 = {r[1]:.0f} km"
+    return f"haversine 1 derajat = {d:.1f} km; radius M5,5 = {r[0]:.0f} km, M9,1 = {r[1]:.0f} km"
 
 
 def uji_metrik():
@@ -130,7 +130,7 @@ def uji_rangkaian():
             dist = haversine_km(d.lintang[i], d.bujur[i], d.lintang[j], d.bujur[j])
             dekat = j[dist <= np.maximum(d.radius_km[i], d.radius_km[j])]
             assert (d.id_rangkaian[dekat] == d.id_rangkaian[i]).all(), (d.id_gempa[i], d.id_gempa[dekat].tolist())
-    return "gempa utama yang saling berdekatan (≤8 hari, ≤radius) selalu satu rangkaian"
+    return "gempa utama yang saling berdekatan (<=8 hari, <=radius) selalu satu rangkaian"
 
 
 UJI = [uji_kolom_terlarang_bukan_fitur, uji_split_waktu_dan_jendela_label, uji_tidak_ada_kebocoran_waktu,

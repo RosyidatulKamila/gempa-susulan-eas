@@ -24,6 +24,8 @@ seberapa parah, dan apa yang diubah. **Parah** = bisa membuat kesimpulan salah a
 | 14 | Notebook memakai `!python skrip.py`: kalau skrip gagal, notebook **tetap lanjut** ke sel berikutnya dan bisa menampilkan hasil lama | Sedang | Semua skrip di notebook dijalankan lewat `subprocess`; kalau gagal, error ditampilkan dan notebook berhenti |
 | 15 | Versi library Colab berbeda dari repo, jadi angka di Colab bisa beda tipis dari laporan, dan ini belum dijelaskan | Sedang | Diuji: versi persis repo di Python 3.12 → tabel test identik. Versi mirip Colab (pandas 2.2, scikit-learn 1.6) → pipeline jalan, RF bergeser sedikit (test PR-AUC 0,468 vs 0,491; Brier 0,0926 vs 0,0949), baseline identik, kesimpulan sama. Notebook punya opsi `SAMAKAN_VERSI = True` untuk memasang versi persis repo; README menjelaskan cara mendapat angka identik |
 | 16 | Tabel langkah di README terpotong (baris kosong di tengah tabel) | Kecil | Diperbaiki |
+| 17 | README menulis "Python ≥ 3.11", padahal `numpy==2.5.5` dan `scipy==1.18.1` butuh Python ≥ 3.12 → `pip install -r requirements.txt` gagal di Python 3.11 (dilaporkan pengguna, 29 Nov) | Parah | `requirements-py311.txt` (numpy 2.4.6, scipy 1.17.1). Pipeline penuh di Python 3.11 diuji: validasi & test identik. README menjelaskan file mana untuk versi Python mana |
+| 18 | Satu-satunya "satu perintah" adalah `run_all.sh` (bash), tidak jalan di PowerShell/CMD Windows | Parah (Windows) | `run_all.py` untuk semua OS; memaksa UTF-8 supaya konsol Windows tidak error karena simbol; simbol non-ASCII di output uji diganti |
 
 ## Hal yang sudah dicek dan TIDAK bermasalah
 - Fitur hanya memakai jam 0–24, sekarang dibuktikan dengan uji pemotongan katalog.

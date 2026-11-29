@@ -66,4 +66,4 @@ Kami tidak mengubah model berdasarkan test.
 Aturan dosen: hanya untuk data yang tidak berkelompok/berurutan waktu. Data kami keduanya.
 
 **15. Bisa diulang?**
-`bash run_all.sh`, seed 42, snapshot data + SHA-256, versi library dipin. Di mesin & versi sama hasilnya identik (51/51 run). Versi library lain (mis. bawaan Colab) bisa memberi selisih kecil; `ringkasan_run.json` mencatat versi yang dipakai.
+`python run_all.py` (atau `bash run_all.sh`), seed 42, snapshot data + SHA-256, versi library dipin. Di mesin & versi sama hasilnya identik (51/51 run). Versi library lain (mis. bawaan Colab) bisa memberi selisih kecil; `ringkasan_run.json` mencatat versi yang dipakai.
